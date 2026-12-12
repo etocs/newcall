@@ -134,8 +134,6 @@ function JoinedRoom({ bugReportsEnabled }: { bugReportsEnabled: boolean }) {
 	const [firstFlexChildRef, { width: firstFlexChildWidth }] =
 		useMeasure<HTMLDivElement>()
 
-	const totalUsers = 1 + fakeUsers.length + otherUsers.length
-
 	const [raisedHand, setRaisedHand] = useState(false)
 	const speaking = useIsSpeaking(userMedia.audioStreamTrack)
 
@@ -176,16 +174,40 @@ function JoinedRoom({ bugReportsEnabled }: { bugReportsEnabled: boolean }) {
 
 	const [pinnedId, setPinnedId] = useState<string>()
 
+	// Count only rendered tiles: off-stage listeners take no grid space,
+	// while each active screen share takes a separate slot.
+	const visibleTileCount =
+		Number(Boolean(identity && userMedia.audioStreamTrack)) +
+		Number(
+			Boolean(
+				identity &&
+					userMedia.screenShareVideoTrack &&
+					userMedia.screenShareEnabled
+			)
+		) +
+		(identity && userMedia.audioStreamTrack && userMedia.videoStreamTrack
+			? fakeUsers.length
+			: 0) +
+		actorsOnStage.reduce(
+			(sum, user) =>
+				sum +
+				1 +
+				Number(
+					Boolean(user.tracks.screenshare && user.tracks.screenShareEnabled)
+				),
+			0
+		)
+
 	const flexContainerWidth = useMemo(
 		() =>
 			100 /
 				calculateLayout({
-					count: totalUsers,
+					count: visibleTileCount,
 					height: containerHeight,
 					width: containerWidth,
 				}).cols +
 			'%',
-		[totalUsers, containerHeight, containerWidth]
+		[visibleTileCount, containerHeight, containerWidth]
 	)
 
 	return (
@@ -194,7 +216,7 @@ function JoinedRoom({ bugReportsEnabled }: { bugReportsEnabled: boolean }) {
 		>
 			<div className="flex flex-col h-full bg-white dark:bg-zinc-800">
 				<Flipper
-					flipKey={totalUsers}
+					flipKey={visibleTileCount}
 					className="relative flex-grow overflow-hidden isolate"
 				>
 					<div
