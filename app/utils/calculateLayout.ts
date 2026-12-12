@@ -28,7 +28,7 @@ function possibleLayouts(count: number) {
 }
 
 /**
- * Finds the layout that would provide the largest 16:9
+ * Finds the layout that would provide the largest 4:3
  * tiles given the container dimensions, and number of
  * tiles to fit.
  */
@@ -38,10 +38,17 @@ export function calculateLayout(config: {
 	width: number
 }): Layout {
 	const { count, height, width } = config
-	if (height === 0 || width === 0) {
+	// Before the first measurement, return a usable CSS percentage divisor.
+	if (
+		!Number.isSafeInteger(count) ||
+		count < 1 ||
+		!(height > 0 && width > 0) ||
+		!Number.isFinite(height) ||
+		!Number.isFinite(width)
+	) {
 		return {
-			cols: 0,
-			rows: 0,
+			cols: 1,
+			rows: 1,
 		}
 	}
 
@@ -54,20 +61,10 @@ export function calculateLayout(config: {
 		const tileHeight = height / layout.rows
 		const tileWidth = width / layout.cols
 
-		const constrainingDimension = tileHeight > tileWidth ? 'width' : 'height'
-
-		const area =
-			constrainingDimension === 'height'
-				? // calculate tileWidth
-					targetTileAspectRatio *
-					tileHeight *
-					// then multiply by tileHeight
-					tileHeight
-				: // calculate tileHeight
-					(1 / targetTileAspectRatio) *
-					tileWidth *
-					// then multiply by tileWidth
-					tileWidth
+		// Compare fitted heights, not raw width and height. A tile may be
+		// wider than it is tall yet still too narrow for 4:3 video.
+		const fittedHeight = Math.min(tileHeight, tileWidth / targetTileAspectRatio)
+		const area = fittedHeight * fittedHeight * targetTileAspectRatio
 
 		if (area > largestArea) {
 			largestArea = area
